@@ -47,7 +47,8 @@ def main():
     parser.add_argument("--days", type=int, default=12)
     parser.add_argument("--holdout", type=int, default=2, help="days for each of validation and test")
     parser.add_argument("--waves", type=int, default=2)
-    parser.add_argument("--wait", type=int, nargs="+", help="one or more non-negative minutes")
+    parser.add_argument("--wait", type=int, nargs="+", metavar="MINUTES",
+                        help="nonnegative waits (default: " + " ".join(map(str, BANDS)) + ")")
     parser.add_argument("--engine", choices=["python", "node"], default="python")
     parser.add_argument("--frozen", type=Path, help="reuse a previous frozen.json with its wait grid")
     parser.add_argument("--out", type=Path, help="new directory for the six local output files")
@@ -60,9 +61,8 @@ def main():
         raw = read(args.input) if args.input else generate(
             args.seed, args.groups, args.days, args.waves, args.holdout)
         scenario = parse(raw)
-        waits = list(dict.fromkeys(args.wait or BANDS))
         with Selector(args.engine) as solver:
-            package = read(args.frozen) if args.frozen else select(scenario, waits, solver)
+            package = read(args.frozen) if args.frozen else select(scenario, args.wait or BANDS, solver)
             result = replay(scenario, package, solver)
         print("wait    direct    selected    saving   vehicles    3-stop    held   lower bound")
         for row in result["summary"]:

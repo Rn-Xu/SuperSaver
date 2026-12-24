@@ -43,13 +43,13 @@ Accounting for trucks in transit saves 36 simulated cost units, or 12.5% relativ
 
 In the [multi-stop teaching example](examples/lab.html), a truck has 16 slots. Loading only five boxes at P leaves room for six at Q and five at R. The four boxes left at P can travel with eleven later arrivals. This replaces three trips costing 237 units with two costing 194. Open the example locally to compare the two manifests.
 
-For a separate experiment, generate a synthetic network and select routes jointly. The planner compares pickup orders, reserves room for later stops and reassesses the route at the second stop.
+For a separate experiment, generate a synthetic network and compare six waiting limits of **15, 30, 45, 60, 90 and 120 minutes**. For waits of up to 15 minutes, the planner compares direct trips with a stock-based pickup rule. For longer waits it also tests joint routes, reserved space and revised plans at the second stop.
 
 ```bash
-python3 -m research --wait 20 60 120 --out runs/demo
+python3 -m research --out runs/demo
 ```
 
-Use a new output directory each time. In the lab, choose “打开本地车单” and open `runs/demo/runs.json`. The lab works offline. The [research guide in Chinese](docs/research.md) covers time splits, validation and replay. The built-in teaching case is separate from the generated experiment.
+Use a new output directory each time. To choose your own waiting limits, append an option such as `--wait 15 60 120`. In the lab, choose “打开本地车单” and open `runs/demo/runs.json`. The lab works offline. The [research guide in Chinese](docs/research.md) covers time splits, validation and replay. The built-in teaching case is separate from the generated experiment.
 
 ## Compare policies under changing deadlines
 

@@ -9,7 +9,7 @@ from .audit import bound_certificate, verify
 from .dispatch import Dispatcher
 from .predict import fit
 
-BANDS = tuple(range(20, 181, 20))
+BANDS = (15, 30, 45, 60, 90, 120)
 LONG = ("direct", "stock", "joint", "history", "upstream")
 SHORT = ("direct", "short_stock")
 
@@ -58,6 +58,8 @@ def run_partition(scenario, orders, wait, policy, solver, model, signals, trace=
 
 
 def select(scenario, waits, solver):
+    waits = list(dict.fromkeys(waits))
+    short_waits = [w for w in waits if w <= BANDS[0]]
     first, end = scenario.train_end, scenario.test_start
     development = [o for o in scenario.problem.orders if o.minute < end]
     groups = partitions(development)
@@ -69,27 +71,44 @@ def select(scenario, waits, solver):
             validation = [o for o in orders if o.minute >= first]
             costs = {}
             if validation:
-                for name in SHORT if wait == 20 else LONG:
+                for name in SHORT if wait in short_waits else LONG:
                     trips, _, _ = run_partition(scenario, validation, wait, name, solver, model, signals)
                     costs[name] = sum(t["cost"] for t in trips)
             # Order breaks equal validation costs in favor of the simpler policy.
             winner = min(costs, key=costs.get) if costs else "direct"
             choices.append(dict(wait=wait, destination=dest, cargo=cargo,
                                 validation_costs=costs, policy=winner))
-    bundle = dict(version=1, training_key=training_key(scenario), waits=list(waits),
+    bundle = dict(version=2, training_key=training_key(scenario), waits=waits, short_waits=short_waits,
                   choices=choices, model=train(scenario, end))
     return {"payload": bundle, "sha256": fingerprint(bundle)}
 
 
 def checked_payload(scenario, package):
     bundle = package["payload"]
-    if bundle["version"] != 1 or fingerprint(bundle) != package["sha256"]:
+    if bundle["version"] not in (1, 2) or fingerprint(bundle) != package["sha256"]:
         raise ValueError("Invalid or modified model snapshot")
     if bundle["training_key"] != training_key(scenario):
         raise ValueError("The data prefix, split or network differs from training")
     if bundle["model"]["through"] >= scenario.test_start:
         raise ValueError("A fit must end before the test interval")
     return bundle
+
+
+def frozen_policies(bundle):
+    """Use the candidate set from selection, even if the default waits change."""
+    grid = {}
+    if bundle["version"] == 2:
+        grid = {w: SHORT if w in bundle["short_waits"] else LONG for w in bundle["waits"]}
+    # Older snapshots only recorded the candidates in their validation ledgers.
+    for row in bundle["choices"]:
+        wait, costs = row["wait"], row["validation_costs"]
+        if costs:
+            policies = grid.setdefault(wait, SHORT if "short_stock" in costs else LONG)
+            if set(policies) != set(costs) or row["policy"] not in policies:
+                raise ValueError("Inconsistent frozen policy choices")
+    if set(grid) != set(bundle["waits"]):
+        raise ValueError("Missing validation history for a frozen wait. Rerun without --frozen.")
+    return grid
 
 
 def actual_prefix(trips, log, cutoff):
@@ -131,6 +150,7 @@ def pickup_error(log, trips):
 
 def replay(scenario, package, solver, *, check_prefix=True):
     bundle = checked_payload(scenario, package)
+    grid = frozen_policies(bundle)
     model = bundle["model"]
     start = scenario.test_start
     orders = [o for o in scenario.problem.orders if o.minute >= start]
@@ -153,7 +173,7 @@ def replay(scenario, package, solver, *, check_prefix=True):
         for (dest, cargo), group in groups.items():
             winner = selected.get((wait, dest, cargo), "direct")
             group_costs = {}
-            for name in SHORT if wait == 20 else LONG:
+            for name in grid[wait]:
                 trips, log, counts = run_partition(scenario, group, wait, name, solver, model,
                                                    signals, trace=name == winner)
                 cost = sum(t["cost"] for t in trips)
