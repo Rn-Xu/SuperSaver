@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>多站调度实验室 · SuperSaver</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #122f3c;
+    --soft: #526b75;
+    --mint: #67dfb7;
+    --jade: #007c66;
+    --line: #d6dfda;
+    --paper: #f7f6ef;
+    --amber: #f7a35a;
+  }
+  * { box-sizing: border-box }
+  [hidden] { display: none !important }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 "PingFang SC","Microsoft YaHei",system-ui,sans-serif; font-variant-numeric: tabular-nums }
+  main { width: min(1216px,100%); margin: auto; padding: 26px 38px 48px }
+  button,select,input { font: inherit; touch-action: manipulation; cursor: pointer }
+  button,select { border: 0; color: inherit; background: transparent }
+  button { display: inline-flex; justify-content: center; gap: 8px; align-items: center; padding: 0; border-radius: 9px }
+  button:disabled,select:disabled { opacity: .42; cursor: default }
+  button:focus-visible,select:focus-visible,input:focus-visible { outline: 3px solid #2594ce; outline-offset: 3px }
+  button svg { flex-shrink: 0 }
+  h1,h2,h3,p { margin: 0 }
+  .top,.brand,.row,.tools,.group,.foot,.transport,.line,.status { display: flex; align-items: center }
+  .top,.row,.foot,.status { justify-content: space-between; gap: 12px }
+  .brand { gap: 9px; font: 750 21px/1.2 system-ui,sans-serif; letter-spacing: -.9px }
+  .brand span { padding-left: 14px; margin-left: 5px; border-left: 1px solid #bbc9c4; font: 500 14px/1.3 "PingFang SC",system-ui,sans-serif; letter-spacing: 0; color: var(--soft) }
+  .tools { gap: 18px }
+  .outline { padding: 9px 14px; border: 1px solid #cbd7d2; background: #fff; font-size: 14px; font-weight: 600 }
+  .outline:hover,.arrow:not(:disabled):hover { background: #e5f3ec }
+  #restore { color: var(--jade); font-size: 14px }
+  #message { margin-top: 14px; color: #9b3d19; overflow-wrap: anywhere }
+  .heading { margin: 31px 0 22px }
+  h1 { font-size: clamp(27px,3.4vw,42px); line-height: 1.22; letter-spacing: -.045em }
+  .source { color: var(--soft); font-size: 14px; overflow-wrap: anywhere; margin-top: 7px }
+  .filters { display: grid; grid-template-columns: 1.08fr 1fr 1.7fr; margin: 0 0 18px; gap: 14px }
+  .group { background: white; border-radius: 10px; border: 1px solid var(--line); padding: 0 12px; gap: 8px; min-width: 0; height: 48px }
+  .group label { flex-shrink: 0; color: var(--soft); font-size: 13px }
+  select { font-weight: 600; min-width: 0; flex: 1; height: 40px; text-overflow: ellipsis; padding-right: 4px }
+  .group button { width: 30px; height: 32px; flex-shrink: 0 }
+  .arrows { display: flex; padding-left: 6px; border-left: 1px solid var(--line) }
+  .stage { display: grid; grid-template-columns: minmax(0,2.15fr) minmax(316px,1fr); background: white; overflow: hidden; border-radius: 22px; box-shadow: 0 6px 28px #263e3b09 }
+  .left { min-width: 0; display: flex; flex-direction: column }
+  .atlas { flex: 1; display: grid; align-items: center; background: #e7ece5; overflow: hidden }
+  #map { display: block; width: 100%; height: auto; overflow: visible }
+  .mapTag { font-size: 22px; font-weight: 700 }
+  .mapValue { font-size: 19px; font-weight: 550 }
+  .transport { padding: 17px 20px 9px; gap: 14px }
+  #play { height: 40px; padding: 0 12px; min-width: 83px; background: var(--jade); color: white; font-size: 14px; font-weight: 650 }
+  #play:hover { background: #006450 }
+  #restart { width: 34px; height: 36px; color: var(--soft) }
+  #timeline { flex: 1; min-width: 42px; height: 28px; accent-color: var(--jade); margin: 0 }
+  #time { font: 600 14px/1.4 ui-monospace,monospace; color: var(--ink); flex-shrink: 0 }
+  .foot { padding: 4px 22px 17px; font-size: 13px; color: var(--soft) }
+  #clock { font: 650 28px/1.1 ui-monospace,monospace; letter-spacing: -1px; overflow-wrap: anywhere }
+  aside { display: flex; flex-direction: column; padding: 25px 26px 23px; color: #fff; background: #12323e; min-width: 0 }
+  #phase { font-size: 14px; color: #bfe4d9; white-space: nowrap }
+  .status { margin-bottom: 22px }
+  .meter { display: flex; gap: 3px; height: 13px; margin: 11px 0 8px; border-radius: 3px; overflow: hidden }
+  .meter i { flex: 1; background: #3c5b64; min-width: 0; border-radius: 2px }
+  .meter i.filled { background: var(--mint) }
+  #number { font: 680 26px/1.1 system-ui,sans-serif; letter-spacing: -.8px }
+  #number small { color: #abc8d0; font: 500 14px/1.4 system-ui,sans-serif; letter-spacing: 0 }
+  .row > span { font-size: 14px; color: #d2e0e4 }
+  .metrics { border-top: 1px solid #ffffff32; margin-top: 16px; padding-top: 17px; display: flex; justify-content: space-between; gap: 16px }
+  .metrics p { font-size: 13px; color: #b6cdd2 }
+  .metrics strong { display: block; margin-top: 2px; font-size: 21px; overflow-wrap: anywhere }
+  .metrics div { min-width: 0 }
+  .itinerary { padding: 13px 0 3px; margin: auto -9px 0 }
+  .stop { display: grid; grid-template-columns: 12px max-content minmax(0,1fr) max-content; gap: 10px; color: #c7dadd; text-align: left; padding: 10px; width: 100%; font-size: 14px; position: relative }
+  .stop span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  .stop time { font: 550 13px/1.4 ui-monospace,monospace }
+  .stop::before { content: ""; position: absolute; top: -50%; left: 15px; width: 2px; height: 100%; background: #45616c }
+  .stop:first-child::before { display: none }
+  .stop i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #66828a; background: #12323e; z-index: 1 }
+  .stop.done i { background: var(--mint); border-color: var(--mint) }
+  .stop:hover,.stop[aria-current="step"] { background: #ffffff13; color: white }
+  .stop[aria-current="step"] i { border-color: var(--amber); background: var(--amber) }
+  .stop b { font-weight: 650 }
+  .hint { color: #9dbac2; font-size: 12px; margin-top: 6px }
+  .analysis { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 30px }
+  .story { padding-right: 34px; border-right: 1px solid var(--line); overflow-wrap: anywhere }
+  .story h2,.comparison h2 { font-size: 21px; line-height: 1.4; font-weight: 700; letter-spacing: -.4px }
+  .story p,#ledger-note { color: var(--soft); margin-top: 10px; line-height: 1.8 }
+  .comparison { min-width: 0 }
+  .comparison .row { flex-wrap: wrap }
+  .comparison .row span { color: var(--soft); font-size: 13px }
+  .line { padding: 7px 0; gap: 12px; width: 100%; font-size: 14px }
+  .line:first-child { margin-top: 8px }
+  .line .label { width: min(31%,126px); text-overflow: ellipsis; overflow: hidden; white-space: nowrap; text-align: left }
+  .line .track { flex: 1; min-width: 4px; position: relative; height: 9px; background: #e3e8e2; border-radius: 3px; overflow: hidden }
+  .line .bar { display: block; height: 100%; background: #96adae; border-radius: 3px }
+  .line[aria-pressed="true"] .bar { background: var(--jade) }
+  .line[aria-pressed="true"] { color: var(--jade); font-weight: 700 }
+  .line:hover .label { text-decoration: underline; text-underline-offset: 4px }
+  .line .count { color: var(--soft); font-size: 13px }
+  .line b { white-space: nowrap; width: var(--price-size); text-align: right }
+  #ledger-note { font-size: 13px; margin-top: 5px }
+  .empty { text-align: center; padding: 65px 16px; background: white; border-radius: 18px }
+  .empty p { margin-top: 8px; color: var(--soft) }
+  details { margin-top: 26px; border-top: 1px solid var(--line); color: var(--soft); font-size: 14px }
+  summary { font-weight: 600; cursor: pointer; padding: 15px 0; color: var(--ink) }
+  details p { margin-bottom: 8px; max-width: 900px }
+  @media (max-width:1000px) {
+    main { padding: 22px }
+    .group { padding: 0 9px; gap: 5px }
+    .stage { grid-template-columns: minmax(0,1.75fr) minmax(285px,1fr) }
+    aside { padding: 20px }
+    .stop { padding-top: 8px; padding-bottom: 8px }
+    .transport { padding: 12px 14px 8px; gap: 8px }
+    .foot { padding: 2px 14px 14px }
+    .analysis { gap: 24px }
+    .story { padding-right: 22px }
+  }
+  @media (max-width:830px) {
+    .filters { grid-template-columns: 1fr 1fr; gap: 8px }
+    .trip-picker { grid-column: 1/-1 }
+    .stage { grid-template-columns: 1fr }
+    aside { display: grid; grid-template-columns: 1fr 1.1fr; column-gap: 26px; align-items: center }
+    .itinerary { margin: 0 -8px; padding: 0 }
+    .analysis { grid-template-columns: 1fr; gap: 22px; margin-top: 24px }
+    .story { padding: 0 0 20px; border-right: none; border-bottom: 1px solid var(--line) }
+    .hint { grid-column: 2 }
+  }
+  @media (max-width:600px) {
+    main { padding: 17px 14px 26px }
+    .brand { font-size: 19px; gap: 6px }
+    .brand span { display: none }
+    .top { flex-wrap: wrap }
+    .tools { gap: 12px }
+    .outline { padding: 8px 10px; font-size: 13px }
+    .heading { margin: 24px 0 18px }
+    .source { font-size: 13px }
+    .group { height: 42px }
+    .group label { font-size: 12px }
+    select { font-size: 14px }
+    .mapTag { font-size: 26px }
+    .mapValue { font-size: 24px }
+    .transport { gap: 5px; padding: 10px 9px 6px }
+    #play { height: 36px; padding: 0 7px; min-width: 62px; font-size: 13px; gap: 3px }
+    #restart { width: 28px }
+    #time { font-size: 12px }
+    .foot { font-size: 12px; padding: 4px 10px 12px }
+    .foot span { flex-shrink: 0 }
+    aside { display: flex; align-items: stretch; padding: 18px 20px }
+    .status { margin-bottom: 14px }
+    .itinerary { margin: 6px -10px 0 }
+    .metrics { padding-top: 12px; margin-top: 13px }
+    .metrics strong { font-size: 19px }
+    .story h2,.comparison h2 { font-size: 19px }
+    .line { gap: 8px }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div class="brand">
+      <svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="9" fill="#12323e"/>
+        <path d="M7 10H22Q26 10 22 14L10 20Q6 23 11 23H25" stroke="#75dfbb" stroke-width="3" fill="none"/>
+        <circle cx="7" cy="10" r="3.2" fill="#ffac66"/><circle cx="25" cy="23" r="3.2" fill="white"/>
+      </svg>
+      SuperSaver <span>多站调度实验室</span>
+    </div>
+    <div class="tools">
+      <button id="restore" hidden>恢复示例</button>
+      <button class="outline" id="open">
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2 16V4a1 1 0 0 1 1-1h5l2 3h7a1 1 0 0 1 1 1v2M2 16h14l3-7H5z"/>
+        </svg>
+        打开本地车单
+      </button>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+    </div>
+  </header>
+  <p id="message" role="alert" hidden></p>
+  <div class="heading">
+    <h1 id="title">第一站装多少，才够下一站用？</h1>
+    <p class="source" id="source"></p>
+  </div>
+  <section class="filters" aria-label="回放筛选">
+    <div class="group"><label for="wait">时限</label><select id="wait"></select></div>
+    <div class="group"><label for="policy">策略</label><select id="policy"></select></div>
+    <div class="group trip-picker">
+      <label for="trip">车次</label><select id="trip"></select>
+      <div class="arrows">
+        <button id="prev" class="arrow" aria-label="上一车"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10.5 3 5.5 8l5 5"/></svg></button>
+        <button id="next" class="arrow" aria-label="下一车"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5.5 3l5 5-5 5"/></svg></button>
+      </div>
+    </div>
+  </section>
+  <section id="empty" class="empty" hidden><h2>该组没有车次</h2><p>请切换策略、时限，或打开另一份车单。</p></section>
+  <section class="stage" id="stage" aria-label="逐站回放">
+    <div class="left">
+      <div class="atlas">
+        <svg id="map" viewBox="0 0 840 412" role="img" aria-labelledby="map-title">
+          <title id="map-title">合成路网与装货路线</title>
+          <defs>
+            <pattern id="lots" patternUnits="userSpaceOnUse" width="210" height="160" patternTransform="rotate(-12)">
+              <rect width="210" height="160" fill="#e9ede6"/>
+              <rect x="5" y="5" width="200" height="150" rx="15" fill="#dee7dc"/>
+              <g fill="#d4dfd5">
+                <rect x="18" y="20" width="56" height="119" rx="4"/>
+                <rect x="87" y="21" width="102" height="50" rx="5"/>
+                <rect x="87" y="85" width="60" height="30" rx="4"/>
+                <rect x="87" y="122" width="60" height="17" rx="4"/>
+                <rect x="158" y="84" width="31" height="55" rx="4"/>
+              </g>
+            </pattern>
+            <g id="grove">
+              <g fill="#abc9b3"><circle cx="0" cy="3" r="10"/><circle cx="33" cy="20" r="12"/><circle cx="12" cy="35" r="8"/></g>
+              <g fill="#bad8bc"><circle cx="-1" cy="0" r="10"/><circle cx="32" cy="16" r="12"/><circle cx="11" cy="32" r="8"/></g>
+            </g>
+          </defs>
+          <rect x="-20" y="-220" width="880" height="860" fill="url(#lots)"/>
+          <path d="M88-80C160 60 195 23 264 133S443 278 382 360 292 453 376 609" fill="none" stroke="#d4e8e3" stroke-width="68"/>
+          <path d="M88-80C160 60 195 23 264 133S443 278 382 360 292 453 376 609" fill="none" stroke="#b2d9db" stroke-width="48"/>
+          <g fill="#cce0ce">
+            <path d="M-10 32H65Q88 32 88 55V119H-10Z"/>
+            <path d="M190 322H299V428H213Q190 428 190 408Z"/>
+            <path d="M618 280H818V440H769Z"/>
+          </g>
+          <use href="#grove" x="24" y="54"/><use href="#grove" x="225" y="355"/>
+          <use href="#grove" x="726" y="316"/><use href="#grove" x="774" y="345"/>
+          <g fill="none" stroke="#fafaf4" stroke-width="12">
+            <path d="M-10 135H136Q153 135 153 152V430M235-5V87L163 159Q153 169 153 193M430-50V56Q430 76 450 76H582Q602 76 602 56V-18"/>
+            <path d="M-30 292H286Q312 292 312 318V430M427 407V303Q427 279 451 279H647Q672 279 672 303V422M620 16V168Q620 189 641 189H857"/>
+          </g>
+          <g id="roads" fill="none" stroke-linecap="round" stroke-linejoin="round"></g>
+          <g id="labels" text-anchor="middle"></g>
+          <g id="truck">
+            <rect x="-29" y="-14" width="66" height="37" rx="8" fill="#0c2f3d" opacity=".17"/>
+            <rect x="-22" y="-20" width="11" height="40" rx="3" fill="#122f3c"/>
+            <rect x="14" y="-18" width="10" height="36" rx="3" fill="#122f3c"/>
+            <rect x="1" y="-15" width="32" height="30" rx="6" fill="#07836b" stroke="white" stroke-width="2"/>
+            <path d="M19-12L26-10V10L19 12Z" fill="#0d3745"/>
+            <path d="M31-10V-5M31 5V10" stroke="#ffeaa7" stroke-width="3"/>
+            <rect x="-34" y="-18" width="47" height="36" rx="4" fill="#12323e" stroke="white" stroke-width="2"/>
+            <g id="parcels"></g>
+          </g>
+        </svg>
+      </div>
+      <div class="transport">
+        <button id="play">
+          <svg width="13" height="14" viewBox="0 0 16 16" aria-hidden="true"><path id="symbol" fill="currentColor"/></svg>
+          <span id="play-label">播放</span>
+        </button>
+        <button id="restart" aria-label="回到起点">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8a7 7 0 1 1 1 7M3 2v6h6" stroke-linejoin="round"/></svg>
+        </button>
+        <input type="range" id="timeline" aria-label="车次回放进度" min="0" max="1000" step="1" value="0">
+        <span id="time"></span>
+      </div>
+      <div class="foot"><span>路线示意 · 距离非等比</span><span id="interval"></span></div>
+    </div>
+    <aside>
+      <div>
+        <div class="status"><time id="clock"></time><span id="phase"></span></div>
+        <div class="row"><span id="load-title">当前载货</span><b id="number"></b></div>
+        <div class="meter" id="meter" aria-hidden="true"></div>
+        <div class="metrics">
+          <div><p>本车运费</p><strong id="cost"></strong></div>
+          <div><p>首站车容量</p><strong id="capacity"></strong></div>
+          <div><p>货类</p><strong id="cargo"></strong></div>
+        </div>
+      </div>
+      <nav class="itinerary" id="stops" aria-label="点击站点查看装货情况"></nav>
+      <p class="hint">选择站点，跳到装货或送达时刻。</p>
+    </aside>
+  </section>
+  <div class="analysis">
+    <section class="story" aria-live="polite" aria-atomic="true">
+      <h2 id="headline"></h2><p id="description"></p>
+    </section>
+    <section class="comparison">
+      <div class="row"><h2>同档总运费</h2><span id="quantity"></span></div>
+      <div id="ledger"></div><p id="ledger-note"></p>
+    </section>
+  </div>
+  <details>
+    <summary>如何读这张图、导入自己的结果？</summary>
+    <p>用「打开本地车单」选择包含 runs 数组的研究版 JSON 结果。文件仅在本页内存中读取，刷新会恢复内置示例。只展示每个时限和策略记录中的车次，各组所含货物可能不同。</p>
+    <p>点击总运费条即可切换方案。地图根据站序排布，时间按结果中的分钟数显示。车辆容量由首发站决定。站点的加号表示该站实际装车箱数，终点显示总送达量。</p>
+    <p>时限表示相对直达允许增加的时间。单趟行驶时间可以长于时限，逐笔订单是否准时以调度程序的独立校验为准。</p>
+    <p id="demo-note">内置案例使用虚构成本单位。两个时限各配一组独立教学货单，适合在同一时限内对照策略。45 分钟案例中，P 站起初有 9 箱，第 35 分钟又到 11 箱。Q、R 站分别有 6 箱和 5 箱。</p>
+    <p id="fares">P、Q、R 直达 H 的运费分别为 82、69、43；P → Q 为 32，Q → R 为 37。起点在 P 的车容量为 16 箱，Q 为 14 箱，R 为 10 箱。</p>
+  </details>
+  <noscript>请启用浏览器的本地 JavaScript 以使用回放。</noscript>
+</main>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const names = new Map([
+  ["selected","分区择优"],
+  ["joint","联合选线"], ["fill_first","首站尽装"], ["direct","全部直发"],
+  ["stock","只看现货"], ["reserved","在途预留"], ["forecast","历史预测"],
+  ["frozen","冻结策略"], ["upstream","上游预测"], ["history","历史回放"],
+  ["short_stock","短档现货"], ["short_history","短档历史"]
+]);
+const fmt = n => n.toLocaleString("zh-CN", {maximumFractionDigits: 2});
+const short = (s, n) => Array.from(s).length > n ? Array.from(s).slice(0,n).join("") + "…" : s;
+const title = run => names.get(run.policy) || run.policy;
+const day = minute => Math.floor(minute / 1440);
+function clock(minute) {
+  const pad = n => String(Math.floor(n)).padStart(2,"0");
+  const hm = pad(minute / 60 % 24) + ":" + pad(minute % 60);
+  return day(minute) ? "D" + (day(minute) + 1) + " " + hm : hm;
+}
+function node(tag, text) {
+  const element = document.createElement(tag);
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+function svg(parent, tag, attrs, text) {
+  const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [key,value] of Object.entries(attrs)) element.setAttribute(key, value);
+  if (text !== undefined) element.textContent = text;
+  parent.append(element);
+  return element;
+}
+
+// Hand-authored teaching cases. The second P departure includes later freight.
+function demo() {
+  const stop = (station,minute,boxes,available=boxes,held_back=0) =>
+    ({station, minute, boxes, available, held_back});
+  function vehicle(stops, arrival, cost, capacity=16) {
+    return {origin:stops[0].station, destination:"H", cargo:"paper", capacity,
+            departure:stops[0].minute, arrival, cost, stops};
+  }
+  const circuit = (initial, end, available) => vehicle([
+    stop("P",12,initial,available,available-initial), stop("Q",20,6), stop("R",29,end,5)
+  ],42,112);
+  const scenario = (policy,wait,trips) =>
+    ({policy,wait,cost:trips.reduce((sum,t)=>sum+t.cost,0),trips});
+  return {runs:[
+    scenario("joint",45,[circuit(5,5,9),vehicle([stop("P",45,15)],63,82)]),
+    scenario("fill_first",45,[circuit(9,1,9),vehicle([stop("R",50,4)],63,43,10),
+                              vehicle([stop("P",80,11)],98,82)]),
+    scenario("direct",45,[vehicle([stop("P",35,16,20)],53,82),
+                         vehicle([stop("Q",49,6)],62,69,14),vehicle([stop("R",50,5)],63,43,10),
+                         vehicle([stop("P",80,4)],98,82)]),
+    scenario("joint",30,[circuit(5,5,5)]),
+    scenario("direct",30,[vehicle([stop("P",30,5)],48,82),vehicle([stop("Q",34,6)],47,69,14),
+                         vehicle([stop("R",35,5)],48,43,10)])
+  ]};
+}
+
+const count = n => Number.isSafeInteger(n) && n >= 0;
+const money = n => Number.isFinite(n) && n >= 0 && n <= Number.MAX_SAFE_INTEGER;
+const label = s => typeof s === "string" && s.trim() && s.length <= 120
+  && !/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(s);
+function validate(data) {
+  if (!Array.isArray(data?.runs) || !data.runs.length) throw Error("找不到非空的 runs 数组。");
+  const groups = new Map();
+  for (const run of data.runs) {
+    if (!count(run?.wait) || !label(run.policy) || !money(run.cost) || !Array.isArray(run.trips))
+      throw Error("每组需要有效的时限、策略、总运费与车次列表。");
+    if (!groups.has(run.wait)) groups.set(run.wait,[]);
+    let total = 0, fare = 0;
+    for (const [i,trip] of run.trips.entries()) {
+      const error = () => Error("第 " + (i+1) + " 车的容量、时刻或装箱记录不完整。");
+      if (!label(trip?.origin) || !label(trip.destination) || !label(trip.cargo) ||
+          !count(trip.capacity) || !trip.capacity || !count(trip.departure) || !count(trip.arrival) ||
+          trip.arrival <= trip.departure || !money(trip.cost) || !Array.isArray(trip.stops) ||
+          !trip.stops.length || trip.stops.length > 3) throw error();
+      let previous = -1, load = 0;
+      for (const s of trip.stops) {
+        if (!label(s?.station) || !count(s.minute) || s.minute <= previous || s.minute >= trip.arrival ||
+            !count(s.boxes) || (s.available != null && (!count(s.available) || s.available < s.boxes)) ||
+            (s.held_back != null && (!count(s.held_back) ||
+            (s.available != null && s.held_back > s.available - s.boxes)))) throw error();
+        load += s.boxes;
+        previous = s.minute;
+      }
+      const first = trip.stops[0];
+      if (first.station !== trip.origin || first.minute !== trip.departure ||
+          !first.boxes || load > trip.capacity) throw error();
+      total += load;
+      fare += trip.cost;
+    }
+    if (!count(total) || Math.abs(fare - run.cost) > 0.01) throw Error("合计箱量或车次运费与结果不符。");
+    groups.get(run.wait).push({ ...run, total });
+  }
+  return groups;
+}
+
+let groups, source, run, trip, stations, roads, markers, currentPoint;
+let playing = false, elapsed = 0, frame, last, loadVersion = 0;
+const selectedWait = () => Number(byId("wait").value);
+const batch = () => groups.get(selectedWait());
+const duration = () => trip.arrival - trip.departure;
+const totalBoxes = t => t.stops.reduce((sum,s) => sum + s.boxes,0);
+function option(text, value) {
+  const o = node("option",text);
+  o.value = String(value);
+  return o;
+}
+function setup(data, filename) {
+  const next = validate(data);
+  pause();
+  groups = next;
+  source = filename;
+  byId("restore").hidden = !source;
+  byId("demo-note").hidden = byId("fares").hidden = Boolean(source);
+  byId("message").hidden = true;
+  byId("title").textContent = source ? "多站调度回放" : "第一站装多少，才够下一站用？";
+  byId("source").textContent = source
+    ? "本地结果 · " + short(filename,64) + " · 文件仅在浏览器内读取"
+    : "内置合成案例 · 切换首站装货方案，看看哪一趟补车可以省下。";
+  const waits = Array.from(groups.keys());
+  if (source) waits.sort((a,b)=>a-b);
+  byId("wait").replaceChildren(...waits.map(w=>option(w+" 分钟",w)));
+  changeWait();
+}
+function changeWait() {
+  const list = batch();
+  const match = list.findIndex(r => r.policy === run?.policy);
+  byId("policy").replaceChildren(...list.map((r,i)=>option(title(r),i)));
+  chooseRun(match < 0 ? 0 : match);
+}
+function chooseRun(index) {
+  const list = batch();
+  run = list[index];
+  byId("policy").value = index;
+  const choices = document.createDocumentFragment();
+  let focus = 0, highest = 0;
+  for (const [i,t] of run.trips.entries()) {
+    const route = [...t.stops.map(s=>short(s.station,10)),short(t.destination,10)].join(" → ");
+    const held = t.stops.some(s=>s.held_back>0);
+    choices.append(option((i+1)+" · "+route+" · "+totalBoxes(t)+" 箱"+(held?" · 留舱":""),i));
+    const rank = t.stops.length*2 + Number(held);
+    if (rank > highest) { focus = i; highest = rank; }
+  }
+  if (!run.trips.length) choices.append(option("无车次",0));
+  byId("trip").replaceChildren(choices);
+  byId("trip").disabled = !run.trips.length;
+  byId("quantity").textContent = fmt(run.total) + " 箱 · " + fmt(run.trips.length) + " 趟";
+  const maximum = list.reduce((m,r) => Math.max(m,r.cost),0);
+  const ledger = byId("ledger");
+  ledger.replaceChildren();
+  ledger.style.setProperty("--price-size", Math.max(4,fmt(maximum).length+1)+"ch");
+  for (const [i,r] of list.entries()) {
+    const button = node("button"), track = node("span"), bar = node("span");
+    button.className = "line";
+    button.setAttribute("aria-pressed",r===run);
+    button.title = title(r);
+    const name = node("span",title(r));
+    name.className = "label";
+    track.className = "track";
+    bar.className = "bar";
+    bar.style.width = (maximum ? 100*r.cost/maximum : 0) + "%";
+    track.append(bar);
+    const trips = node("span",fmt(r.trips.length) + " 趟");
+    trips.className = "count";
+    button.append(name,track,trips,node("b",fmt(r.cost)));
+    button.addEventListener("click",()=>chooseRun(i));
+    ledger.append(button);
+  }
+  byId("ledger-note").textContent = source
+    ? "各条显示该策略全部车次的运费之和。选取横条可切换策略。"
+    : selectedWait() === 45
+      ? "合成案例共 31 箱。联合选线的 194 包括本车 112 和另一辆车的 82。"
+      : "合成案例共 16 箱。三站同车费用为 32 + 37 + 43，共 112。";
+  chooseTrip(focus);
+}
+function chooseTrip(index) {
+  pause();
+  trip = run.trips[index];
+  byId("prev").disabled = index <= 0;
+  byId("next").disabled = index >= run.trips.length-1;
+  byId("stage").hidden = !trip;
+  byId("empty").hidden = !!trip;
+  if (!trip) {
+    byId("headline").textContent = "暂无行程";
+    byId("description").textContent = "";
+    return;
+  }
+  byId("trip").value = index;
+  stations = [...trip.stops,{station:trip.destination,minute:trip.arrival}];
+  byId("interval").textContent = clock(trip.departure)+" → "+clock(trip.arrival);
+  byId("cost").textContent = fmt(trip.cost);
+  byId("capacity").textContent = fmt(trip.capacity)+" 箱";
+  byId("cargo").textContent = trip.cargo;
+  byId("map-title").textContent = stations.map(s=>s.station).join(" → ");
+  const stops = byId("stops");
+  stops.replaceChildren();
+  stations.forEach((s,i)=>{
+    const button = node("button");
+    button.className = "stop";
+    button.title = s.station;
+    button.append(node("i"),node("time",clock(s.minute)),node("span",s.station),
+      node("b",i===trip.stops.length ? "送达" : "+"+fmt(s.boxes)+" 箱"));
+    button.addEventListener("click",()=>seek(s.minute-trip.departure));
+    stops.append(button);
+  });
+  drawMap();
+  currentPoint = -1;
+  seek(0);
+}
+
+const layouts = {
+  2: [[131,250],[708,147]],
+  3: [[98,250],[422,145],[741,250]],
+  4: [[94,250],[305,145],[535,250],[742,145]]
+};
+function drawMap() {
+  const coords = layouts[stations.length];
+  const layer = byId("roads"), text = byId("labels");
+  layer.replaceChildren();
+  text.replaceChildren();
+  roads = [];
+  markers = [];
+  for (let i=1; i<coords.length; i++) {
+    const [x,y] = coords[i-1], [u,v] = coords[i];
+    const bending = (u-x)*0.48;
+    const d = "M"+x+" "+y+"C"+(x+bending)+" "+y+" "+(u-bending)+" "+v+" "+u+" "+v;
+    svg(layer,"path",{d,stroke:"#fcfdf9","stroke-width":36});
+    svg(layer,"path",{d,stroke:"#afc5c1","stroke-width":6,"stroke-dasharray":"6 12"});
+    const progress = svg(layer,"path",{d,stroke:"#00846e","stroke-width":7});
+    const length = progress.getTotalLength();
+    progress.setAttribute("stroke-dasharray",length+" "+length);
+    roads.push({progress,length});
+  }
+  stations.forEach((s,i)=>{
+    const [x,y] = coords[i], end = i===stations.length-1;
+    const top = y > 200 ? y+48 : y-130;
+    const group = svg(text,"g",{transform:"translate("+x+" "+top+")"});
+    svg(group,"rect",{x:-84,y:0,width:168,height:80,rx:15,fill:end?"#12323e":"#fff"});
+    svg(group,"text",{class:"mapTag",y:32,fill:end?"#fff":"#12323e"},
+      short(s.station,4) + (end?" 终点":i===0?" 起点":" 站"));
+    const legend = svg(group,"text",{class:"mapValue",y:62,fill:end?"#a5efd7":"#007460"});
+    const dot = svg(text,"circle",{cx:x,cy:y,r:11,stroke:"#42626e","stroke-width":3,fill:"#fff"});
+    markers.push({legend,dot});
+  });
+  const parcelLayer = byId("parcels");
+  parcelLayer.replaceChildren();
+  for (let i=0; i<16; i++) {
+    svg(parcelLayer,"rect",{x:-29+i%4*9.5,y:-13+Math.floor(i/4)*7,width:8,height:5.5,rx:1});
+  }
+  const meter = byId("meter");
+  meter.replaceChildren();
+  const slots = Math.min(trip.capacity,32);
+  for (let i=0; i<slots; i++) meter.append(node("i"));
+}
+
+function describe(point, boxes) {
+  const s = stations[point];
+  const end = point === trip.stops.length;
+  let heading, note;
+  if (end) {
+    heading = "到达 " + s.station + "，交付 " + fmt(boxes) + " 箱";
+    note = "从出发到送达共 " + fmt(duration()) + " 分钟，经过 " + (point-1) +
+      " 个中途站。本车运费为 " + fmt(trip.cost) + "，整组运费为 " + fmt(run.cost) + "。";
+  } else if (!source && run.wait===45 && run.policy==="joint" && s.station==="P" && point===0) {
+    if (trip.stops.length === 3) {
+      heading = "P 站有 9 箱，为什么只装 5 箱？";
+      note = "把 11 个空位留给 Q 站的 6 箱和 R 站的 5 箱。P 站剩下的 4 箱与稍后到的 11 箱合车直发，省下 R 站单独补车的 43。";
+    } else {
+      heading = "上一辆车留下的 4 箱，去哪儿了？";
+      note = "第 35 分钟又来了 11 箱，连同原来的 4 箱一起直发。本车费用 82 已计入总运费。";
+    }
+  } else if (!source && run.policy==="fill_first" && trip.stops.length===3) {
+    heading = "首站多装 4 箱，末站少了 4 个位置";
+    note = "先装 P 站 9 箱，再装 Q 站 6 箱，抵达 R 站只剩一个空位。R 站剩余的 4 箱需要再派一辆车，费用增加 43。";
+  } else {
+    const free = trip.capacity-boxes;
+    heading = s.station + " 站" + (s.boxes ? "装入 "+fmt(s.boxes)+" 箱" : "未接到货");
+    const visible = s.available == null ? "" : "当时可见 "+fmt(s.available)+" 箱。";
+    const held = s.held_back ? "为后续站点主动少装 "+fmt(s.held_back)+" 箱。" : "";
+    note = visible + held + "本车已装 "+fmt(boxes)+" 箱，还剩 "+fmt(free)+" 个空位。下一站 "+
+      stations[point+1].station+"，到站时刻 "+clock(stations[point+1].minute)+"。";
+  }
+  byId("headline").textContent = heading;
+  byId("description").textContent = note;
+  byId("load-title").textContent = end ? "本车送达" : "当前载货";
+  byId("number").replaceChildren(document.createTextNode(fmt(boxes)),node("small"," / "+fmt(trip.capacity)+" 箱"));
+  for (const [i,part] of Array.from(byId("meter").children).entries()) {
+    const fraction = boxes/trip.capacity*byId("meter").childElementCount-i;
+    part.classList.toggle("filled",fraction>=1);
+    part.style.background = fraction>0 && fraction<1
+      ? "linear-gradient(to right,#67dfb7 "+fraction*100+"%,#3c5b64 "+fraction*100+"%)" : "";
+  }
+  Array.from(byId("parcels").children).forEach((p,i)=>{
+    p.setAttribute("fill",i<Math.round(boxes/trip.capacity*16) ? "#ffd097":"#35575f");
+  });
+  markers.forEach(({legend,dot},i)=>{
+    const stop = stations[i];
+    const final = i===stations.length-1;
+    const numbers = final ? (end ? "送达 " : "待送 ") + fmt(totalBoxes(trip)) : "+" + fmt(stop.boxes);
+    legend.textContent = short(numbers+" 箱",10);
+    dot.setAttribute("fill",i<=point?"#00846e":"#fff");
+    dot.setAttribute("stroke",i<=point?"#fff":"#43616b");
+    const button = byId("stops").children[i];
+    button.classList.toggle("done",i<=point);
+    if (i===point) button.setAttribute("aria-current","step");
+    else button.removeAttribute("aria-current");
+  });
+}
+
+function render() {
+  const minute = trip.departure + elapsed;
+  let point = 0;
+  while (point+1<stations.length && minute>=stations[point+1].minute) point++;
+  const end = point===stations.length-1;
+  if (point!==currentPoint) {
+    currentPoint = point;
+    const boxes = trip.stops.slice(0,point+1).reduce((sum,s)=>sum+s.boxes,0);
+    describe(point,boxes);
+  }
+  byId("clock").textContent = clock(minute);
+  byId("phase").textContent = end ? "已送达" :
+    (minute===stations[point].minute ? (point ? "到站装货" : "首站发车") : "行驶中");
+  byId("time").textContent = Math.floor(elapsed) + " / " + duration() + " 分";
+  byId("timeline").value = elapsed/duration()*1000;
+  byId("timeline").setAttribute("aria-valuetext",clock(minute));
+  byId("truck").style.display = end ? "none" : "";
+  roads.forEach(({progress,length},i)=>{
+    const ratio = Math.max(0,Math.min(1,(minute-stations[i].minute)/(stations[i+1].minute-stations[i].minute)));
+    const distance = length*ratio;
+    progress.setAttribute("stroke-dashoffset",length-distance);
+    if (i!==point) return;
+    const pos = progress.getPointAtLength(distance);
+    const a = progress.getPointAtLength(Math.max(0,distance-1));
+    const b = progress.getPointAtLength(Math.min(length,distance+1));
+    const angle = Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;
+    byId("truck").setAttribute("transform","translate("+pos.x+" "+pos.y+") rotate("+angle+")");
+  });
+}
+function updateButton() {
+  byId("play-label").textContent = playing ? "暂停" : trip && elapsed>=duration() ? "重播" : "播放";
+  byId("symbol").setAttribute("d",playing?"M3 2H7V14H3ZM10 2H14V14H10Z":"M3 1L15 8L3 15Z");
+}
+function pause() {
+  playing = false;
+  cancelAnimationFrame(frame);
+  updateButton();
+}
+function seek(value) {
+  elapsed = value;
+  pause();
+  render();
+}
+function animate(now) {
+  const delta = Math.min(120,now-last);
+  last = now;
+  elapsed = Math.min(duration(),elapsed+delta*duration()/(5500+trip.stops.length*3000));
+  render();
+  if (elapsed>=duration()) pause();
+  else frame = requestAnimationFrame(animate);
+}
+byId("play").addEventListener("click",()=>{
+  if (playing) return pause();
+  if (elapsed>=duration()) elapsed = 0;
+  playing = true;
+  updateButton();
+  last = performance.now();
+  frame = requestAnimationFrame(animate);
+});
+byId("restart").addEventListener("click",()=>seek(0));
+byId("timeline").addEventListener("input",event=>seek(Number(event.target.value)/1000*duration()));
+byId("wait").addEventListener("change",changeWait);
+byId("policy").addEventListener("change",event=>chooseRun(Number(event.target.value)));
+byId("trip").addEventListener("change",event=>chooseTrip(Number(event.target.value)));
+byId("prev").addEventListener("click",()=>chooseTrip(Number(byId("trip").value)-1));
+byId("next").addEventListener("click",()=>chooseTrip(Number(byId("trip").value)+1));
+byId("restore").addEventListener("click",()=>{ loadVersion++; setup(demo(),""); });
+byId("open").addEventListener("click",()=>{ pause(); byId("file").click(); });
+byId("file").addEventListener("change",async event=>{
+  const file = event.target.files[0];
+  if (!file) return;
+  const version = ++loadVersion;
+  event.target.value = "";
+  try {
+    if (file.size>64*1024*1024) throw Error("文件超过 64 MiB，请先导出更少的时限或策略。");
+    const json = JSON.parse((await file.text()).replace(/^\uFEFF/,""));
+    if (version===loadVersion) setup(json,file.name);
+  } catch (error) {
+    if (version!==loadVersion) return;
+    byId("message").hidden = false;
+    byId("message").textContent = "无法读取车单。" + (error instanceof SyntaxError ? "请检查 JSON 格式。" : error.message);
+  }
+});
+document.addEventListener("visibilitychange",()=>{ if (document.hidden) pause(); });
+setup(demo(),"");
+</script>
+</body>
+</html>

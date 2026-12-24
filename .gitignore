@@ -1,0 +1,26 @@
+# Only release the intended sources, documentation and synthetic fixtures.
+*
+!/.gitignore
+!/README.md
+!/README_EN.md
+!/LICENSE
+!/run.py
+!/src/
+!/src/*.py
+!/research/
+!/research/*.py
+!/research/*.cjs
+!/tests/
+!/tests/*.py
+!/data/
+!/data/story.json
+!/docs/
+!/docs/*.md
+!/examples/
+!/examples/*.py
+!/examples/replay.html
+!/examples/lab.html
+!/assets/
+!/assets/replay.png
+!/assets/lab.png
+!/assets/dispatch.mp4

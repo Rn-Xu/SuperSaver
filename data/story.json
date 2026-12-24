@@ -1,0 +1,16 @@
+{
+  "capacity": 16,
+  "max_wait": 30,
+  "routes": [
+    {"from": "A", "to": "H", "minutes": 22, "cost": 120},
+    {"from": "B", "to": "H", "minutes": 18, "cost": 110},
+    {"from": "C", "to": "H", "minutes": 17, "cost": 96},
+    {"from": "A", "to": "C", "minutes": 12, "cost": 60},
+    {"from": "B", "to": "C", "minutes": 5, "cost": 36}
+  ],
+  "orders": [
+    {"id": "orange", "minute": 0, "origin": "B", "destination": "H", "cargo": "books", "boxes": 6},
+    {"id": "green", "minute": 5, "origin": "A", "destination": "H", "cargo": "books", "boxes": 7},
+    {"id": "dock", "minute": 14, "origin": "C", "destination": "H", "cargo": "books", "boxes": 8}
+  ]
+}

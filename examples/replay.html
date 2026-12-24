@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>八箱货，绿车该绕路吗？ · SuperSaver</title>
+<style>
+  :root {
+    --ink: #122f3c;
+    --muted: #526b75;
+    --green: #007c66;
+    --orange: #cc531b;
+    --paper: #f7f6ef;
+    --rule: #d9dfdc;
+  }
+  * { box-sizing: border-box }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 16px/1.5 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  main { max-width: 1240px; margin: auto; padding: 24px 42px 42px }
+  button, input { font: inherit; cursor: pointer; touch-action: manipulation }
+  button { color: inherit; border: none; background: transparent }
+  button:focus-visible, input:focus-visible, summary:focus-visible {
+    outline: 3px solid #218db5; outline-offset: 4px;
+  }
+  .brand, header, .modes, .controls, .clock-line, .truck-info, .trip, .eyebrow {
+    display: flex; align-items: center;
+  }
+  .brand { gap: 8px; font: 750 20px/1.1 system-ui,sans-serif; letter-spacing: -.8px }
+  .brand small {
+    font: 500 13px/1.4 system-ui,sans-serif; margin-left: 6px; color: var(--muted);
+    border-left: 1px solid #bdc9c5; padding-left: 14px; letter-spacing: .5px;
+  }
+  header { justify-content: space-between; flex-wrap: wrap; gap: 14px; margin: 28px 0 24px }
+  h1, h2, p { margin: 0 }
+  h1 { font-size: clamp(27px, 3.2vw, 43px); line-height: 1.2; letter-spacing: -.04em }
+  .modes { border: 1px solid #cfd9d4; border-radius: 12px; background: #e9ece6; padding: 4px }
+  .modes button { padding: 10px 20px; font-weight: 650; border-radius: 8px; font-size: 15px }
+  .modes button[aria-pressed="true"] { color: white; background: var(--ink); box-shadow: 0 2px 4px #122f3c18 }
+  .modes button:hover[aria-pressed="false"] { background: #fff9 }
+  .stage { display: grid; grid-template-columns: minmax(0, 2.15fr) minmax(310px, 1fr);
+    overflow: hidden; border-radius: 22px; background: #fff; box-shadow: 0 7px 25px #233a3d09 }
+  .map-area { display: flex; flex-direction: column; min-width: 0 }
+  .canvas { display: grid; align-items: center; flex: 1; background: #e8ede6; overflow: hidden }
+  #map { width: 100%; height: auto; display: block; overflow: visible; font-weight: 650 }
+  .road-base { fill: none; stroke: #fcfcf8; stroke-width: 38; stroke-linecap: round; stroke-linejoin: round }
+  .road-center { fill: none; stroke: #c6cec7; stroke-width: 2.5; stroke-dasharray: 10 9 }
+  .route { stroke-width: 6; stroke-linecap: round; fill: none }
+  .stop { fill: white; stroke: #375764; stroke-width: 3 }
+  .map-label { font-size: 20px; fill: var(--ink) }
+  .map-copy { font-size: 17px; fill: #42616b; font-weight: 500 }
+  .controls { gap: 14px; padding: 18px 20px }
+  .controls button { display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    height: 42px; border-radius: 10px; font-size: 14px; font-weight: 600 }
+  #play { background: var(--green); color: #fff; min-width: 88px; gap: 7px }
+  #play:hover { background: #006351 }
+  #reset { width: 40px; border: 1px solid var(--rule) }
+  #reset:hover { background: #eff4f1 }
+  .controls time { font-size: 13px; color: var(--muted); font-weight: 600 }
+  input[type="range"] { width: 100%; min-width: 30px; accent-color: var(--green); margin: 0; height: 32px }
+  .story { display: flex; flex-direction: column; background: #12323e;
+    padding: clamp(20px, 2.45vw, 34px); color: #fff }
+  .clock-line, .truck-info { justify-content: space-between; gap: 6px }
+  .clock-line time { font: 600 clamp(34px, 3.6vw, 48px)/1.15 ui-monospace,monospace; letter-spacing: -2px }
+  #phase { color: #b9ded5; font-size: 14px; font-weight: 600 }
+  .annotation { padding: 24px 0; min-height: 175px }
+  .annotation h2 { font-size: clamp(20px, 1.9vw, 25px); line-height: 1.35; margin-bottom: 10px }
+  .annotation p { font-size: 15px; line-height: 1.75; color: #d0dfe3 }
+  .fleet { margin-top: auto; padding: 19px 0 0; border-top: 1px solid #ffffff30 }
+  .truck-info { font-size: 14px; color: #d5e4e6; margin: 0 0 7px }
+  .truck-info strong, .truck-info b { color: white; font-size: 15px }
+  .truck-info strong { display: flex; gap: 8px; align-items: center }
+  .truck-info strong::before { content: ""; width: 11px; height: 11px; border-radius: 3px; background: var(--accent) }
+  .truck-info output { margin-right: auto; font-size: 13px }
+  .capacity { display: grid; grid-template-columns: repeat(16,1fr); gap: 3px; margin-bottom: 19px }
+  .capacity i { height: 8px; border-radius: 2px; background: #45606a }
+  .capacity i.full { background: var(--accent) }
+  .orange { --accent: #ffa662 }
+  .green { --accent: #56d3b4 }
+  .fleet small { display: block; color: #b6cdd2; font-size: 13px }
+  .chapters { display: grid; grid-template-columns: repeat(5,1fr); padding: 0 16px 16px; gap: 4px }
+  .chapters button { padding: 7px 2px; font-size: 13px; color: var(--muted); border-radius: 7px }
+  .chapters button:hover, .chapters button[aria-current="step"] { color: #005d50; background: #e1f2eb }
+  .chapters time { font: 600 13px/1.3 ui-monospace,monospace; margin-right: 5px }
+  .analysis { display: grid; grid-template-columns: minmax(0, 2.15fr) minmax(310px, 1fr);
+    margin: 26px 0 24px; align-items: center }
+  .breakdown { padding-right: 6% }
+  .eyebrow { gap: 10px; margin-bottom: 14px }
+  .eyebrow h2 { font-size: 18px }
+  .eyebrow small { color: var(--muted); font-size: 13px }
+  .trip { gap: 14px; margin: 9px 0; font-size: 14px }
+  .trip span { min-width: 63px; color: var(--muted) }
+  .trip.active span { color: var(--ink); font-weight: 700 }
+  .trip b { width: 36px; text-align: right; font-size: 16px }
+  .track { flex: 1 }
+  .track div { height: 11px; background: #a7b6b6; border-radius: 3px }
+  #spot-bar .track div { background: #dc7740 }
+  #reserve-bar .track div { background: #13866e }
+  .impact { border-left: 1px solid #cdd6d1; padding: 4px 0 4px 30px }
+  .impact h2 { font-size: 19px; font-weight: 650 }
+  .impact em { font: 700 32px/1.2 system-ui,sans-serif; color: var(--green) }
+  .impact p { color: var(--muted); font-size: 14px; line-height: 1.75; margin-top: 7px }
+  details { border-top: 1px solid #cdd6d1; color: var(--muted); font-size: 14px }
+  summary { cursor: pointer; padding: 16px 0; font-weight: 600; color: var(--ink) }
+  details p { margin-bottom: 8px }
+  @media (max-width: 980px) {
+    main { padding: 24px }
+    .chapters time { display: block; margin: 0 0 3px }
+    .controls { gap: 10px; padding: 12px 14px }
+    .chapters { padding: 0 8px 10px }
+    .annotation { min-height: 163px; padding: 18px 0 }
+    .modes button { padding: 9px 16px }
+  }
+  @media (max-width: 790px) {
+    main { padding: 18px 16px 26px }
+    header { margin: 22px 0 16px; gap: 16px }
+    .stage, .analysis { grid-template-columns: 1fr }
+    .story { padding: 18px 22px 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px }
+    .clock-line, .annotation { grid-column: 1 }
+    .annotation { min-height: 0; padding: 12px 0 0 }
+    .fleet { grid-column: 2; grid-row: 1 / span 2; border: none; padding: 0; margin: auto 0 }
+    .breakdown { padding: 0 }
+    .impact { margin-top: 16px; border-left: 0; padding: 0 }
+    .chapters time { display: inline; margin-right: 5px }
+    .analysis { margin: 20px 3px }
+  }
+  @media (max-width: 610px) {
+    .brand { font-size: 18px }
+    .brand small { font-size: 12px }
+    .modes { width: 100% }
+    .modes button { flex: 1; font-size: 14px; padding: 8px }
+    .controls { gap: 7px; padding: 10px 12px 7px }
+    .controls time { font-size: 12px }
+    #play { min-width: 66px; font-size: 13px; gap: 4px }
+    #reset { width: 33px }
+    .chapters time { display: block; margin: 0 0 3px; font-size: 11px }
+    .chapters button { font-size: 12px }
+    .story { display: flex; padding: 16px 18px 18px }
+    .annotation h2 { font-size: 19px; margin-bottom: 5px }
+    .annotation p { font-size: 14px }
+    .fleet { margin-top: 14px; padding-top: 13px; border-top: 1px solid #ffffff30 }
+    .capacity { margin-bottom: 10px }
+    .map-label { font-size: 23px }
+    .map-copy { font-size: 20px }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">
+    <svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="9" fill="#12323e"/>
+      <path d="M7 10H22Q26 10 22 14L10 20Q6 23 11 23H25" stroke="#75dfbb" stroke-width="3" fill="none"/>
+      <circle cx="7" cy="10" r="3.2" fill="#ffac66"/><circle cx="25" cy="23" r="3.2" fill="white"/>
+    </svg>
+    SuperSaver <small>合成案例 · 调度回放</small>
+  </div>
+  <header>
+    <h1>八箱货，绿车该绕路吗？</h1>
+    <div class="modes" role="group" aria-label="切换调度策略，保留当前时间">
+      <button id="spot" aria-pressed="false">只看现货</button>
+      <button id="reserve" aria-pressed="true">在途预留</button>
+    </div>
+  </header>
+  <div class="stage">
+    <section class="map-area" aria-label="车辆路线和播放控制">
+      <div class="canvas">
+        <svg id="map" viewBox="0 0 800 478" role="img" aria-labelledby="mapTitle mapDesc">
+          <title id="mapTitle">两辆车从 A、B 出发，目的地为 H</title>
+          <desc id="mapDesc">C 站等待转运的八箱货由橙车接走。绿车可直达，也可绕行 C 站。</desc>
+          <defs>
+            <pattern id="estates" width="173" height="120" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)">
+              <rect width="173" height="120" fill="#e8ede6"/>
+              <rect x="5" y="5" width="162" height="110" rx="12" fill="#e0e7de"/>
+              <g fill="#d6ded6">
+                <rect x="20" y="20" width="53" height="72" rx="6"/>
+                <rect x="85" y="25" width="61" height="23" rx="4"/>
+                <rect x="85" y="57" width="61" height="23" rx="4"/>
+              </g>
+            </pattern>
+            <g id="tree">
+              <ellipse cx="2" cy="4" rx="9" ry="8" fill="#b0c9b4"/>
+              <circle r="8" fill="#c3d9bd"/>
+            </g>
+            <g id="parcel">
+              <rect x="-9" y="-9" width="18" height="18" rx="2" fill="#e1a561" stroke="#965c28" stroke-width="1.25"/>
+              <path d="M0 -8V8" stroke="#ffe0a5" stroke-width="4"/>
+            </g>
+            <g id="vehicle">
+              <rect x="-30" y="-14" width="60" height="34" rx="7" fill="#142f3a" opacity=".14"/>
+              <g fill="#172e39">
+                <rect x="-24" y="-18" width="10" height="36" rx="3"/>
+                <rect x="14" y="-16" width="9" height="32" rx="3"/>
+              </g>
+              <rect x="4" y="-14" width="25" height="28" rx="6" fill="currentColor" stroke="#fff" stroke-width="2"/>
+              <path d="M16 -11L22 -9V9L16 11Z" fill="#14333f"/>
+              <path d="M27 -10V-5M27 5V10" stroke="#fff3ab" stroke-width="3"/>
+              <rect x="-31" y="-16" width="41" height="32" rx="4" fill="currentColor" stroke="#fff" stroke-width="2"/>
+              <rect x="-27" y="-13" width="33" height="26" rx="2" fill="#112d3c" opacity=".4"/>
+            </g>
+            <path id="bc" d="M126 112H262Q275 112 288 125L369 206Q383 220 400 220H420"/>
+            <path id="ac" d="M126 371H231Q250 371 267 354L387 234Q401 220 420 220"/>
+            <path id="ah" d="M126 371H518Q543 371 558 356L678 236Q694 220 716 220"/>
+            <path id="ch" d="M420 220H716"/>
+            <g id="roads"><use href="#bc"/><use href="#ac"/><use href="#ah"/><use href="#ch"/></g>
+          </defs>
+          <rect x="-20" y="-40" width="840" height="558" fill="url(#estates)"/>
+          <path d="M595 -12Q538 56 575 117T578 229Q507 295 506 341T422 490" fill="none" stroke="#d6e9e7" stroke-width="65"/>
+          <path d="M595 -12Q538 56 575 117T578 229Q507 295 506 341T422 490" fill="none" stroke="#badbdc" stroke-width="44"/>
+          <g stroke="#f5f6f0" stroke-width="15" fill="none">
+            <path d="M-10 112H126M-10 371H126M716 220H820M126 112V371M420 220V380M716 220V500"/>
+            <path d="M-10 266H155Q172 266 187 251L260 178V112M251 374V496M393 0V55M680 2V59"/>
+          </g>
+          <path d="M-12 183H68Q90 183 90 205V237H-12Z M294 411H384Q407 411 407 431V492H294Z
+                   M738 277H817V411H742Q730 411 730 399V285Z" fill="#cedecc"/>
+          <g>
+            <use href="#tree" x="38" y="204"/><use href="#tree" x="69" y="218"/>
+            <use href="#tree" x="317" y="433"/><use href="#tree" x="340" y="438"/>
+            <use href="#tree" x="367" y="455"/><use href="#tree" x="754" y="300"/>
+            <use href="#tree" x="769" y="324"/><use href="#tree" x="751" y="373"/>
+          </g>
+          <use href="#roads" class="road-base"/>
+          <use href="#roads" class="road-center"/>
+          <g class="route">
+            <use href="#bc" stroke="#e57937"/>
+            <use href="#ac" id="via-route" stroke="#00846e"/>
+            <use href="#ah" id="direct-route" stroke="#00846e"/>
+            <use href="#ch" stroke="#e57937" id="orange-route"/>
+            <use href="#ch" id="overlap-route" stroke="#00846e" transform="translate(0 5)"/>
+          </g>
+          <g class="stop">
+            <circle cx="126" cy="112" r="10"/><circle cx="126" cy="371" r="10"/>
+            <circle cx="420" cy="220" r="10"/><circle cx="716" cy="220" r="10"/>
+          </g>
+          <g class="map-label" text-anchor="middle">
+            <rect x="48" y="31" width="156" height="46" rx="12" fill="white"/>
+            <text x="126" y="62"><tspan fill="#b8460d">B</tspan>　橙车起点</text>
+            <rect x="48" y="407" width="156" height="46" rx="12" fill="white"/>
+            <text x="126" y="438"><tspan fill="#007b62">A</tspan>　绿车起点</text>
+            <rect x="638" y="104" width="151" height="76" rx="13" fill="#12323e"/>
+            <text x="713" y="135" fill="white">H　终点</text>
+            <text id="delivered" x="713" y="163" fill="#a0ebd7" font-size="19">已送达 0 箱</text>
+            <rect x="350" y="48" width="140" height="130" rx="15" fill="#fff" stroke="#c6d3c9" stroke-width="2"/>
+            <text x="420" y="80">C　接货站</text>
+            <rect x="372" y="91" width="96" height="52" rx="6" fill="#e6ece8"/>
+            <text id="empty" x="420" y="124" class="map-copy">已接走</text>
+            <text id="stock" x="420" y="166" class="map-copy">待接 8 箱</text>
+          </g>
+          <g id="orange-truck" color="#e8762a"><use href="#vehicle"/></g>
+          <g id="green-truck" color="#00826b"><use href="#vehicle"/></g>
+          <g id="boxes"></g>
+        </svg>
+      </div>
+      <div class="controls">
+        <button id="play"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path id="symbol" fill="currentColor"/></svg><span id="play-label">播放</span></button>
+        <button id="reset" aria-label="回到开头" title="回到开头">
+          <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M3 8a7 7 0 1 1 1 7M3 2v6h6" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <time>09:26</time>
+        <input id="scrub" type="range" aria-label="回放进度" min="0" max="35" step=".01" value="2">
+        <time>09:57</time>
+      </div>
+      <nav class="chapters" aria-label="跳到指定时刻">
+        <button data-tick="0"><time>09:26</time>发车</button>
+        <button data-tick="2"><time>09:28</time>决策</button>
+        <button data-tick="5"><time>09:31</time>装货</button>
+        <button data-tick="18"><time>09:40</time>对照</button>
+        <button data-tick="35"><time>09:57</time>送达</button>
+      </nav>
+    </section>
+    <section class="story" aria-label="调度过程">
+      <div class="clock-line"><time id="clock">09:28</time><span id="phase"></span></div>
+      <div class="annotation" aria-live="polite" aria-atomic="true">
+        <h2 id="headline"></h2>
+        <p id="narrative"></p>
+      </div>
+      <div class="fleet">
+        <div class="orange">
+          <div class="truck-info"><strong>橙车</strong><output id="orange-status"></output><b id="orange-load"></b></div>
+          <div class="capacity" id="orange-meter" aria-hidden="true"></div>
+        </div>
+        <div class="green">
+          <div class="truck-info"><strong>绿车</strong><output id="green-status"></output><b id="green-load"></b></div>
+          <div class="capacity" id="green-meter" aria-hidden="true"></div>
+        </div>
+        <small>每车最多 16 箱。进度条表示当前载货量。</small>
+      </div>
+    </section>
+  </div>
+  <section class="analysis" aria-labelledby="cost-title">
+    <div class="breakdown">
+      <div class="eyebrow"><h2 id="cost-title">全程总成本</h2><small>虚构成本单位 · 共 21 箱</small></div>
+      <div class="trip"><span>全部直发</span><div class="track"><div style="width:100%"></div></div><b>326</b></div>
+      <div class="trip" id="spot-bar"><span>只看现货</span><div class="track"><div style="width:88.34%"></div></div><b>288</b></div>
+      <div class="trip" id="reserve-bar"><span>在途预留</span><div class="track"><div style="width:77.30%"></div></div><b>252</b></div>
+    </div>
+    <div class="impact">
+      <h2>少花 <em>36</em>，同在 <em>09:57</em> 送齐</h2>
+      <p>与只看现货相比，绿车在 A 多等 7 分钟，路上少开 7 分钟，省下一次空绕。</p>
+    </div>
+  </section>
+  <details>
+    <summary>查看合成货单和费用计算</summary>
+    <p>所有货都去 H。09:00，B 有 6 箱。09:05，A 有 7 箱。09:14，C 有 8 箱。回放从 09:26 起，两辆车都已装好各自起点的货。</p>
+    <p>全部直发需要三辆车。A → H 费用 120，B → H 费用 110，C → H 费用 96，合计 326。</p>
+    <p>橙车的路线固定为 B → C → H，费用 36 + 96 = 132，行驶 5 + 17 = 22 分钟。</p>
+    <p>只看现货时，绿车走 A → C → H，费用 60 + 96 = 156，行驶 12 + 17 = 29 分钟。两车费用合计 288。</p>
+    <p>在途预留时，绿车走 A → H，费用 120，行驶 22 分钟。两车费用合计 252。</p>
+    <p>这是一段固定的合成案例回放。路线为示意图，里程和图上距离不成比例。</p>
+  </details>
+  <noscript>请允许本地 JavaScript 运行以播放动画。费用计算可直接展开阅读。</noscript>
+</main>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const chapters = Array.from(document.querySelectorAll("[data-tick]"));
+const paths = {};
+for (const id of ["bc", "ac", "ch", "ah"]) {
+  const path = byId(id);
+  paths[id] = { path, length: path.getTotalLength() };
+}
+
+// Four extra playback units at minute 31 make all eight handovers visible.
+const loadingStart = 5;
+const loadingEnd = 9;
+const end = 35;
+let tick = 2;
+let reserve = true;
+let playing = false;
+let lastFrame;
+let frame;
+
+function svgElement(tag, attributes) {
+  const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+  return element;
+}
+
+const cargo = {};
+for (const color of ["orange", "green"]) {
+  cargo[color] = [];
+  for (let i = 0; i < 16; i++) {
+    const parcel = svgElement("rect", {
+      x: -25 + (i % 4) * 7.5, y: -11 + Math.floor(i / 4) * 5.8,
+      width: 6, height: 4.6, rx: 0.7, fill: "#ffdb91"
+    });
+    byId(color + "-truck").appendChild(parcel);
+    const slot = document.createElement("i");
+    byId(color + "-meter").appendChild(slot);
+    cargo[color].push({ parcel, slot });
+  }
+}
+const boxes = Array.from({ length: 8 }, () => {
+  const box = svgElement("use", { href: "#parcel" });
+  byId("boxes").appendChild(box);
+  return box;
+});
+
+function write(id, value) {
+  const target = byId(id);
+  if (target.textContent !== value) target.textContent = value;
+}
+
+function drawTruck(color, route, fraction, status, load) {
+  const { path, length } = paths[route];
+  const distance = Math.max(0, Math.min(1, fraction)) * length;
+  const pos = path.getPointAtLength(distance);
+  const before = path.getPointAtLength(Math.max(0, distance - 1));
+  const after = path.getPointAtLength(Math.min(length, distance + 1));
+  const angle = Math.atan2(after.y - before.y, after.x - before.x) * 180 / Math.PI;
+  const truck = byId(color + "-truck");
+  truck.setAttribute("transform", "translate(" + pos.x + " " + pos.y + ") rotate(" + angle + ")");
+  truck.style.display = load ? "" : "none";
+  write(color + "-status", status);
+  write(color + "-load", load + " / 16 箱");
+  cargo[color].forEach(({ slot, parcel }, index) => {
+    slot.classList.toggle("full", index < load);
+    parcel.style.display = index < load ? "" : "none";
+  });
+}
+
+function tell(phase, headline, narrative) {
+  write("phase", phase);
+  write("headline", headline);
+  write("narrative", narrative);
+}
+
+function explain(minute, loading) {
+  if (minute < 28) {
+    tell("橙车出发", "两辆车都能捎上八箱货", "C 站有八箱货等着去 H。橙车从 B 出发，预计 09:31 到 C。绿车在 A，也有足够的空位。");
+  } else if (loading) {
+    tell("橙车装货", "橙车先到了", "橙车带来 6 箱，空出 10 个位置。八箱货全部上车后，C 站就空了。");
+  } else if (minute >= 57) {
+    if (reserve) tell("全部送达", "绿车直达，省下 36", "橙车运了 14 箱，绿车运了 7 箱。两车共花 252，最后一批货和绕路时同时到达。");
+    else tell("全部送达", "绕行没有多运一箱", "21 箱货都到了。绿车绕路多花了 36，和橙车合计花了 288。切换到在途预留，看看直达的结果。");
+  } else if (minute >= 48) {
+    tell("橙车到达", "14 箱已送达，还差 7 箱", "橙车把起点的 6 箱和 C 站的 8 箱都送到了 H。绿车带着原来的 7 箱，预计 09:57 到达。");
+  } else if (minute >= 40) {
+    if (reserve) tell("路线对照", "绿车已经在直达路上", "此刻绕路的绿车才会到 C。选了直达，它能在起点多等 7 分钟，仍然在 09:57 送到。");
+    else tell("路线对照", "绿车到了，一箱也没接到", "橙车早了 9 分钟，把八箱都接走了。绿车只好带着原有的 7 箱再开 17 分钟。");
+  } else if (minute >= 31) {
+    if (!reserve) tell("橙车离站", "八箱接走了，绿车还在赶来", "C 站已经清空。绿车要到 09:40 才能赶到，比橙车晚 9 分钟。");
+    else if (minute < 35) tell("橙车离站", "预留的运力足够了", "八箱货全上了橙车，绿车可以在 A 等到 09:35，再带着自己的 7 箱直接出发。");
+    else tell("绿车直发", "绿车从 A 直接去 H", "少绕一个空站，绿车只需行驶 22 分钟。即使晚出发 7 分钟，也能在 09:57 到达。");
+  } else if (reserve) {
+    tell("路口决策", "绿车不用绕，橙车接得完", "橙车还剩 10 个空位，09:31 到 C。绿车绕过去要到 09:40，预计剩下 0 箱，等到 09:35 直发即可。");
+  } else {
+    tell("路口决策", "看到八箱，绿车决定绕行", "绿车有 9 个空位，足够装下 C 站的八箱。它现在出发，12 分钟后到站。可橙车也在去 C 的路上。");
+  }
+}
+
+function render() {
+  const loading = tick >= loadingStart && tick < loadingEnd;
+  const minute = tick < loadingStart ? 26 + tick : 31 + Math.max(0, tick - loadingEnd);
+  const time = "09:" + Math.floor(minute);
+  write("clock", time);
+  byId("scrub").value = tick;
+  byId("scrub").setAttribute("aria-valuetext", time + (loading ? " 装货中" : ""));
+  chapters.forEach((button, index) => {
+    const active = tick >= +button.dataset.tick && (!chapters[index + 1] || tick < +chapters[index + 1].dataset.tick);
+    if (active) button.setAttribute("aria-current", "step");
+    else button.removeAttribute("aria-current");
+  });
+  const transferred = Math.max(0, Math.min(8, 2 * (tick - loadingStart)));
+  const aboard = Math.floor(transferred);
+  boxes.forEach((box, index) => {
+    const t = Math.max(0, Math.min(1, transferred - index));
+    const progress = t * t * (3 - 2 * t);
+    const x = 387 + 22 * (index % 4);
+    const y = 106 + 22 * Math.floor(index / 4);
+    const targetX = 395 + 7.5 * ((6 + index) % 4);
+    const targetY = 209 + 5.8 * Math.floor((6 + index) / 4);
+    const position = "translate(" + (x + (targetX - x) * progress) + " " + (y + (targetY - y) * progress) + ")";
+    box.setAttribute("transform", position + " scale(" + (1 - 0.68 * progress) + ")");
+    box.style.display = t === 1 ? "none" : "";
+  });
+  byId("empty").style.display = aboard === 8 ? "" : "none";
+  write("stock", "待接 " + (8 - aboard) + " 箱");
+  write("delivered", "已送达 " + (minute >= 57 ? 21 : minute >= 48 ? 14 : 0) + " 箱");
+  if (minute < 31) drawTruck("orange", "bc", (minute - 26) / 5, "去 C", 6);
+  else if (loading) drawTruck("orange", "ch", 0, "装货中", 6 + aboard);
+  else if (minute < 48) drawTruck("orange", "ch", (minute - 31) / 17, "去 H", 14);
+  else drawTruck("orange", "ch", 1, "已送达", 0);
+  if (minute >= 57) drawTruck("green", "ah", 1, "已送达", 0);
+  else if (minute < 28 || (reserve && minute < 35)) drawTruck("green", "ah", 0, "在 A 等待", 7);
+  else if (reserve) drawTruck("green", "ah", (minute - 35) / 22, "直达 H", 7);
+  else if (minute < 40) drawTruck("green", "ac", (minute - 28) / 12, "绕行 C", 7);
+  else drawTruck("green", "ch", (minute - 40) / 17, "去 H", 7);
+  explain(minute, loading);
+}
+
+function selectMode(useReservation) {
+  reserve = useReservation;
+  byId("reserve").setAttribute("aria-pressed", reserve);
+  byId("spot").setAttribute("aria-pressed", !reserve);
+  byId("reserve-bar").classList.toggle("active", reserve);
+  byId("spot-bar").classList.toggle("active", !reserve);
+  byId("direct-route").style.display = reserve ? "" : "none";
+  byId("via-route").style.display = reserve ? "none" : "";
+  byId("overlap-route").style.display = reserve ? "none" : "";
+  byId("orange-route").setAttribute("transform", reserve ? "translate(0 0)" : "translate(0 -5)");
+  render();
+}
+
+function updatePlayButton() {
+  write("play-label", playing ? "暂停" : tick >= end ? "重播" : "播放");
+  byId("symbol").setAttribute("d", playing ? "M3 2H7V14H3ZM10 2H14V14H10Z" : "M3 1L15 8L3 15Z");
+}
+
+function pause() {
+  playing = false;
+  cancelAnimationFrame(frame);
+  updatePlayButton();
+}
+
+function step(now) {
+  const elapsed = Math.min(100, now - lastFrame);
+  lastFrame = now;
+  tick = Math.min(end, tick + elapsed / 850);
+  render();
+  if (tick >= end) pause();
+  else frame = requestAnimationFrame(step);
+}
+
+function seek(value) {
+  tick = value;
+  pause();
+  render();
+}
+
+byId("play").addEventListener("click", () => {
+  if (playing) return pause();
+  if (tick >= end) tick = 0;
+  playing = true;
+  updatePlayButton();
+  lastFrame = performance.now();
+  frame = requestAnimationFrame(step);
+});
+byId("reset").addEventListener("click", () => seek(0));
+byId("scrub").addEventListener("input", event => seek(Number(event.target.value)));
+byId("reserve").addEventListener("click", () => selectMode(true));
+byId("spot").addEventListener("click", () => selectMode(false));
+chapters.forEach(button => button.addEventListener("click", () => seek(Number(button.dataset.tick))));
+document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
+selectMode(true);
+updatePlayButton();
+</script>
+</body>
+</html>
